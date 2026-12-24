@@ -13,7 +13,7 @@ catch (e) { // the bundle is minified, so print only the error and where it happ
   if (at) console.log('NEAR: ' + fs.readFileSync(__dirname + '/../dist/launch.js', 'utf8').split('\n')[at[1] - 1].slice(Math.max(0, at[2] - 250), +at[2] + 100));
   process.exit(1);
 }
-for (const name of ['launchBatch', 'creatorFees', 'claimCreatorFees', 'pumpCoinFees', 'payOutPumpFees', 'pumpCreatorFees', 'claimPumpCreatorFees', 'addPumpSplit', 'createPlatform']) assert.strictEqual(typeof ctx.__api[name], 'function', name + ' is missing');
-for (const name of ['newWallets', 'fundWallets', 'buy', 'returnSol']) assert.strictEqual(typeof ctx.__api.bundler[name], 'function', 'bundler.' + name + ' is missing');
+for (const name of ['launchBatch', 'creatorFees', 'claimCreatorFees', 'pumpCoinFees', 'payOutPumpFees', 'pumpCreatorFees', 'claimPumpCreatorFees', 'addPumpSplit', 'createPlatform', 'connection', 'explorerLink']) assert.strictEqual(typeof ctx.__api[name], 'function', name + ' is missing');
+for (const name of ['newWallets', 'fundWallets', 'buy', 'returnSol', 'balances']) assert.strictEqual(typeof ctx.__api.bundler[name], 'function', 'bundler.' + name + ' is missing');
 console.log('Bundle loads');
 process.exit(0);

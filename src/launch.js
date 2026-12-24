@@ -9,7 +9,7 @@ import {
 import BN from 'bn.js';
 import { checkLaunchTx, MAX_BATCH } from './guard.js';
 import { vaultPair, swapKeys, withUpgradedVaults } from './vaults.js';
-import { PUBLIC_DEVNET, signInTime, explorerTx, message, open, phase, sendAndPoll, signAndSend } from './common.js';
+import { PUBLIC_DEVNET, config, signInTime, explorerTx, message, open, phase, sendAndPoll, signAndSend } from './common.js';
 import { launchPumpBatch } from './pump.js';
 export { addPumpSplit, pumpCoinFees, payOutPumpFees, pumpCreatorFees, claimPumpCreatorFees } from './pump.js';
 
@@ -214,7 +214,10 @@ export async function createPlatform({ cluster, programId, wallet, user, web, im
   return platformId.toBase58();
 }
 
-// ---------- bundle wallets (devnet only) ----------
+// ---------- bundle wallets (devnet, and mainnet when the server allows it) ----------
 export * as bundler from './bundler.js';
 export async function devnetConnection() { return (await open('devnet')).conn; }
+// Opens the network the page says it is on and refuses if the RPC answers as another one.
+export async function connection(cluster) { return (await open(cluster)).conn; }
+export const explorerLink = (cluster, sig) => explorerTx(config(cluster), sig);
 export const keypair = (bytes) => Keypair.fromSecretKey(Uint8Array.from(bytes));

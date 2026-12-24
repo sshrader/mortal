@@ -195,12 +195,15 @@ async function pricesApi(res) {
 const alive = creature({ dataDir: DATA_DIR, cfg, rpc, loadBook });
 const venueOf = (r) => (r.venue === 'pump' ? 'pump' : 'launchlab'); // coins listed before pump.fun was added have no venue
 const platformFor = (c) => c.platformId || RAYDIUM_PLATFORM[c.cluster];
+// The bundler runs on devnet, and on mainnet only when BUNDLER_MAINNET=true is set. Its actions also need ADMIN_TOKEN.
+const bundlerOn = (c) => c.cluster === 'devnet' || process.env.BUNDLER_MAINNET === 'true';
+const BUNDLE_WALLET_MAX = 3; // per coin, on every network
 function stateApi(res, wallet) {
   const c = cfg(), d = loadBook(c), lives = alive.lives.load(c.cluster);
   const list = Object.keys(d.launched).map((k) => d.launched[k]).sort((x, y) => y.at - x.at);
   send(res, 200, {
     cluster: c.cluster, maxBuy: c.maxBuy, maxBatch: MAX_BATCH, ai: ai.enabled(), count: list.length, ca: c.tokenCa || null,
-    program: chain.PROGRAMS[c.cluster], platformId: platformFor(c), ownPlatform: !!c.platformId, pump: c.pump, devnetProxy: c.cluster === 'devnet' && !!devnetRpc(),
+    program: chain.PROGRAMS[c.cluster], platformId: platformFor(c), ownPlatform: !!c.platformId, pump: c.pump, devnetProxy: c.cluster === 'devnet' && !!devnetRpc(), bundler: bundlerOn(c),
     launches: list.slice(0, 50).map((r) => ({ venue: venueOf(r), name: r.name, symbol: r.symbol, mint: r.mint, at: r.at, dev: r.wallet ? shortAddr(r.wallet) : '', image: r.img || '', life: lifeLib.view(lives[r.mint]) })),
     mine: B58_RE.test(wallet || '') ? list.filter((r) => r.wallet === wallet).map((r) => ({ mint: r.mint, symbol: r.symbol, name: r.name, venue: venueOf(r), shareBps: r.shareBps || 0 })) : [],
     founder: c.founderWallet ? { short: shortAddr(c.founderWallet) } : null,
@@ -511,10 +514,11 @@ async function adminAttach(req, res) {
   send(res, 200, { ok: true });
 }
 
-// Owner only, devnet only: records the bundle wallets of a coin, so they are shown on its page and never feed its creature.
+// Owner only: records the bundle wallets of a coin, so they are shown on its page and never feed its creature. The page registers
+// them before they are funded, so none of their buys can ever count as outside trading. At most 3 per coin.
 async function bundleWallets(req, res) {
   const c = cfg();
-  if (c.cluster !== 'devnet') return send(res, 403, { error: 'The bundler is for devnet testing only.' });
+  if (!bundlerOn(c)) return send(res, 403, { error: 'The bundler is off on mainnet. Set BUNDLER_MAINNET=true on the server to use it.' });
   if (!guardAdmin(req, res)) return;
   const b = await jsonBody(req, res, 2000); if (!b) return;
   const list = Array.isArray(b.wallets) ? b.wallets : [];
@@ -522,7 +526,9 @@ async function bundleWallets(req, res) {
   const d = loadBook(c), f = Object.values(d.launched).find((l) => l.mint === text(b.mint, 60));
   if (!f) return send(res, 404, { error: 'That coin was not launched here.' });
   if (venueOf(f) !== 'launchlab') return send(res, 400, { error: 'The bundler works with LaunchLab coins only.' });
-  f.creatorWallets = [...new Set([...(f.creatorWallets || []), ...list])];
+  const all = [...new Set([...(f.creatorWallets || []), ...list])];
+  if (all.length > BUNDLE_WALLET_MAX) return send(res, 400, { error: 'A coin can have at most ' + BUNDLE_WALLET_MAX + ' bundle wallets, and this one already has ' + (f.creatorWallets || []).length + '.' });
+  f.creatorWallets = all;
   saveBook(c, d);
   send(res, 200, { ok: true, wallets: f.creatorWallets });
 }
@@ -640,7 +646,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/tabtest') { res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff' }); return res.end(fs.readFileSync(path.join(__dirname, 'tabtest.html'))); } // temporary
     if (p === '/api/health') return send(res, 200, { ok: true });
     if (p === '/mascot.js') return serveStatic(res, path.join(__dirname, 'mascot.js'), 'application/javascript; charset=utf-8', { 'Cache-Control': 'no-cache' });
-    if (p === '/bundler' && cfg().cluster === 'devnet') { res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex' }); return res.end(fs.readFileSync(path.join(__dirname, 'bundler.html'))); }
+    if (p === '/bundler' && bundlerOn(cfg())) { res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex' }); return res.end(fs.readFileSync(path.join(__dirname, 'bundler.html'))); }
     if (p === '/style.css') return serveStatic(res, path.join(__dirname, 'style.css'), 'text/css; charset=utf-8', { 'Cache-Control': 'no-cache' });
     if (p === '/bg.js') return serveStatic(res, path.join(__dirname, 'bg.js'), 'application/javascript; charset=utf-8', { 'Cache-Control': 'no-cache' });
     if (p === '/app.js') return serveStatic(res, path.join(__dirname, 'app.js'), 'application/javascript; charset=utf-8', { 'Cache-Control': 'no-cache' });

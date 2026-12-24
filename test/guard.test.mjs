@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import { Keypair, PublicKey, SystemProgram, TransactionInstruction, TransactionMessage } from '@solana/web3.js';
 import { NATIVE_MINT, TOKEN_PROGRAM_ID, getAssociatedTokenAddressSync } from '@solana/spl-token';
 import { PUMP_SDK } from '@pump-fun/pump-sdk';
-import { inspect } from '../src/guard.js';
+import { inspect, inspectBuy } from '../src/guard.js';
 import { inspectPump } from '../src/guard-pump.js';
 
 const user = Keypair.generate().publicKey, mint = Keypair.generate().publicKey, platform = Keypair.generate().publicKey;
@@ -21,6 +21,23 @@ assert.throws(() => run([launch, pay(wsol, 1001)]), /more SOL/);
 assert.throws(() => run([launch, pay(Keypair.generate().publicKey, 1)]), /SOL transfer/);
 assert.throws(() => run([pay(wsol, 1000)]), /no launch/);
 assert.throws(() => run([launch, new TransactionInstruction({ programId: Keypair.generate().publicKey, keys: [], data: Buffer.alloc(0) })]), /unknown program/);
+
+// Bundle-wallet buys: the wallet pays and signs, spends at most the buy amount plus 0.003 SOL of rent, and calls only LaunchLab.
+const buyer = Keypair.generate().publicKey, buyerWsol = getAssociatedTokenAddressSync(NATIVE_MINT, buyer);
+const buyIx = new TransactionInstruction({ programId: program, keys: [key(buyer, true), key(mint), key(platform)], data: Buffer.from([2]) });
+const payFrom = (from, to, lamports) => SystemProgram.transfer({ fromPubkey: from, toPubkey: to, lamports });
+function runBuy(instructions, accounts = {}) {
+  const msg = new TransactionMessage({ payerKey: buyer, recentBlockhash: '11111111111111111111111111111111', instructions }).compileToV0Message();
+  inspectBuy(msg, msg.getAccountKeys(), { wallet: buyer, mint, program, platform, lamports: 1000, ...accounts });
+}
+runBuy([buyIx, payFrom(buyer, buyerWsol, 1000)]);
+runBuy([buyIx, payFrom(buyer, buyerWsol, 3001000)]); // the buy plus the rent allowance
+assert.throws(() => runBuy([buyIx, payFrom(buyer, buyerWsol, 3001001)]), /more SOL/);
+assert.throws(() => runBuy([buyIx, payFrom(user, buyerWsol, 1)]), /somewhere other than the wallet/);
+assert.throws(() => runBuy([payFrom(buyer, buyerWsol, 1000)]), /no buy instruction/);
+assert.throws(() => runBuy([buyIx, new TransactionInstruction({ programId: Keypair.generate().publicKey, keys: [], data: Buffer.alloc(0) })]), /unknown program/);
+assert.throws(() => runBuy([buyIx], { mint: Keypair.generate().publicKey }), /different coin/);
+assert.throws(() => runBuy([buyIx], { platform: Keypair.generate().publicKey }), /this platform/);
 
 // pump.fun: built with the real SDK, no network needed.
 const platformWallet = Keypair.generate().publicKey;

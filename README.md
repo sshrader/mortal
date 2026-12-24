@@ -36,10 +36,21 @@ Leave `CLUSTER` unset to stay on devnet.
 - It is this site's record (`/data/life-<network>.json`), not an on-chain one. Someone using unregistered wallets can still feed it.
 - SOL-paired trades only.
 
-## Bundle wallets (devnet only)
+## Bundle wallets
 
-`/bundler` funds up to 3 throwaway wallets and buys on a LaunchLab coin. The module is `src/bundler.js` (plus `src/vaults.js`),
-ported from `sshrader/solbund`. It refuses any network but devnet, and the page does not exist on a mainnet server.
+`/bundler` is for showing how a bundle works on a LaunchLab coin you launched here. You launch the coin first; then the page generates up to 3
+extra wallets, registers them on the coin, funds them from your wallet in one approval, and has each one buy.
+
+- **Disclosed.** Every bundle wallet is registered on the coin before it is funded, so it is listed on the coin's page as a creator-side wallet and
+  its trades never feed the creature. The page will not run without the disclosure box ticked, and a coin can have at most 3 of them.
+- **Limits:** devnet 3 wallets and 2 SOL in total; mainnet 3 wallets, 0.3 SOL each and 0.9 SOL in total. The SOL limits are enforced in the page and in `src/bundler.js`
+  (which reads the network from the RPC's genesis hash); the server caps a coin at 3 registered wallets.
+- **Mainnet is off unless you turn it on.** Set `BUNDLER_MAINNET=true` (with `CLUSTER=mainnet`). Every action needs `ADMIN_TOKEN`; on mainnet it also needs
+  the wallet that launched the coin, a typed ticker, and a downloaded backup file of the wallet keys before anything is funded. Start with a tiny amount.
+- Every bundle buy is checked by `checkBuyTx` (`src/guard.js`) before it is signed: only this wallet pays, only LaunchLab is called, on this platform, for this coin.
+- Their coins stay in those wallets; **Return SOL** moves only the SOL back. The keys are kept in the tab (and in the backup file).
+
+The module is `src/bundler.js` (plus `src/vaults.js` and `checkBuyTx`), ported from `sshrader/solbund`.
 
 ## Other settings
 
@@ -48,6 +59,7 @@ ported from `sshrader/solbund`. It refuses any network but devnet, and the page 
 | `CLUSTER` | `mainnet`, anything else is devnet |
 | `RPC_URL` | private mainnet RPC, kept on the server |
 | `PLATFORM_ID` | your own LaunchLab platform account (create it on `/admin`) |
+| `BUNDLER_MAINNET` | `true` lets `/bundler` run on mainnet (off by default) |
 | `PLATFORM_WALLET` | receives the platform share of pump.fun creator fees; defaults to the address in `server.js` |
 | `PUMP_PLATFORM_BPS` | that share in basis points, default 100 (1% of creator fees) |
 | `FOUNDER_WALLET`, `TOKEN_CA`, `BLOCKED_WORDS` | optional |
