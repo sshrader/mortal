@@ -1,0 +1,24 @@
+{
+  "name": "mortal",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Mortal: launch a coin with a mascot that lives on trading and dies for good without it.",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node server.js",
+    "test": "node test/life.test.js && node test/mortal.test.js",
+    "test:guard": "esbuild test/guard.test.mjs --bundle --platform=node --outfile=dist/guard.test.cjs --log-level=warning && node dist/guard.test.cjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@pump-fun/pump-sdk": "4.3.1",
+    "@raydium-io/raydium-sdk-v2": "0.2.87-alpha",
+    "@solana/spl-token": "^0.4.8",
+    "@solana/web3.js": "^1.98.4",
+    "bn.js": "^5.2.2",
+    "buffer": "^6.0.3",
+    "esbuild": "^0.25.0"
+  }
+}
