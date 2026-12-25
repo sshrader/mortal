@@ -8,200 +8,279 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css">
 <style>
-  .thumb2{width:72px;height:72px;border:1px dashed #555;border-radius:12px;background:center/cover;display:grid;place-items:center;cursor:pointer;font-size:24px}
-  fieldset{border:1px solid #3a3558;border-radius:12px;margin:18px 0;padding:6px 16px 14px}
-  legend{padding:0 8px;font-weight:700}
-  label.f{display:block;margin:10px 0}
-  label.f input[type=text],label.f textarea,label.f input[type=password]{width:100%;box-sizing:border-box}
+  main.bd{max-width:720px;margin:0 auto;padding:0 12px 60px}
+  .bd h1{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .bd h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.75;margin:26px 0 8px;display:flex;justify-content:space-between;gap:8px}
+  .bd .box{border:1px solid #3a3558;border-radius:14px;padding:16px;margin:14px 0}
+  .bd label.f{display:block;margin:10px 0;font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.9}
+  .bd label.f input[type=text],.bd label.f input[type=password],.bd label.f textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;text-transform:none;letter-spacing:0;font-size:15px}
+  .bd .cols{display:flex;gap:12px}.bd .cols>*{flex:1}
+  .bd .btns{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+  .bd .warn{color:#ffb454}
+  .bd table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
+  .bd th,.bd td{text-align:left;padding:6px 4px;border-bottom:1px solid #2c2845}
+  .bd td.acts{white-space:nowrap}.bd td.acts button{margin-right:4px;font-size:12px}
+  .thumb2{width:84px;height:84px;border:1px dashed #555;border-radius:12px;background:center/cover;display:grid;place-items:center;cursor:pointer;font-size:26px}
+  #log{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
 </style>
 </head>
 <body>
-<main style="max-width:680px;margin:0 auto">
-  <h1>Bundler <span class="chip" id="net">…</span></h1>
-  <p class="note"><b>Disclosed by design.</b> The coin is launched from your wallet, then up to 3 extra wallets you control each buy it. Every one of them is registered on the coin <i>before</i> it is funded, is listed on the coin's public page, and its trades never feed the creature. Limits: <span id="caps">…</span>. This is a launch followed right away by buys, not one atomic transaction, so other people can trade in between.</p>
+<main class="bd">
+  <div class="row" style="justify-content:space-between;align-items:center">
+    <h1>Bundler <span class="chip" id="net">…</span></h1>
+    <button class="btn" id="cbtn" type="button">Connect Phantom</button>
+  </div>
+  <p class="note" id="intro">Everyone can see this page. Funding, buying, selling and sending need the admin token. Every wallet funded here is registered on the coin and listed on its public page, and its trades never feed the creature.</p>
 
-  <label class="f">Admin token<input type="password" id="token" autocomplete="off"></label>
+  <label class="f">Admin token</label>
+  <div class="row"><input type="password" id="token" autocomplete="off" placeholder="Admin token" style="flex:1"><button class="btn" id="unlock" type="button">Unlock</button><span class="chip" id="lockchip">LOCKED</span></div>
 
-  <fieldset>
-    <legend>Bundle wallets</legend>
-    <div class="row">
-      <label class="f" style="flex:1">Wallets (1 to 3)<input type="text" id="count" value="2" inputmode="numeric"></label>
-      <label class="f" style="flex:1">SOL to each wallet<input type="text" id="sol" value="0.1" inputmode="decimal"></label>
+  <h2><span>Bundle wallets (your own, disclosed on the coin page)</span><span id="net2"></span></h2>
+  <div class="box">
+    <label class="f">Coin mint (defaults to the coin you just launched; not needed to fund)<input type="text" id="mint" maxlength="44" placeholder="mint address"></label>
+    <div class="cols">
+      <label class="f">Wallets (1 to 3)<input type="text" id="count" value="3" inputmode="numeric"></label>
+      <label class="f"><span id="eachlbl">SOL each</span><input type="text" id="sol" value="0.05" inputmode="decimal"></label>
     </div>
-    <label class="f"><input type="checkbox" id="ack"> I understand these wallets belong to me, are shown publicly on the coin's page as creator-side wallets, and buy only to demonstrate how bundling works.</label>
-  </fieldset>
+    <p class="note warn" id="locknote">Locked: enter the admin token above to fund, buy, sell or send. You can still generate and export wallets.</p>
+    <div class="btns">
+      <button class="btn" id="gen" type="button">Generate wallets</button>
+      <button class="btn" id="exp" type="button">Export keys</button>
+      <button class="btn" id="fund" type="button">Fund from my wallet</button>
+      <button class="btn" id="buyall" type="button">Buy with each wallet</button>
+      <button class="btn" id="refresh" type="button">Refresh balances</button>
+    </div>
+    <div class="btns">
+      <button class="btn go" id="sweepsell" type="button">Sell all and send SOL home</button>
+      <button class="btn" id="sweeptok" type="button">Send all tokens and SOL home</button>
+    </div>
+    <p class="note" id="mnnote"></p>
+    <p class="note">"Home" is the wallet you connected (<span id="home">not connected</span>). Selling uses the bonding curve, so the price moves. All of this is public on the coin page.</p>
+    <table id="tbl" hidden><thead><tr><th>Wallet</th><th>SOL</th><th>Tokens</th><th>Actions</th></tr></thead><tbody></tbody></table>
+  </div>
 
-  <fieldset>
-    <legend>1 · Launch a coin and buy with the bundle</legend>
-    <div class="row">
+  <h2><span>Launch from the bundler</span><span id="net3"></span></h2>
+  <div class="box">
+    <p class="note">Your connected wallet is the creator and makes the first buy. The bundle wallets above buy too. All of them are listed on the coin's public page (generate and fund the bundle wallets first).</p>
+    <div class="cols">
       <label class="f" style="flex:2">Name<input type="text" id="nm" maxlength="32"></label>
-      <label class="f" style="flex:1">Ticker<input type="text" id="tk" maxlength="10"></label>
+      <label class="f">Symbol<input type="text" id="tk" maxlength="10"></label>
     </div>
-    <div class="row">
-      <label class="f" style="flex:1">Website (optional)<input type="text" id="ws" placeholder="https://"></label>
-      <label class="f" style="flex:1">Post (optional)<input type="text" id="tw" placeholder="https://x.com/..."></label>
+    <div class="cols">
+      <label class="f">Website<input type="text" id="ws" placeholder="https://example.com"></label>
+      <label class="f">Post<input type="text" id="tw" placeholder="https://x.com/..."></label>
     </div>
     <label class="f">Description<textarea id="ds" rows="3" maxlength="500"></textarea></label>
-    <div class="row" style="align-items:center;gap:14px">
-      <div class="thumb2" id="thumb" title="Choose an image">+</div><input type="file" id="img" accept="image/*" hidden>
-      <span class="note" id="imgnote">Square image, at least 64 px. It is squared to a PNG here.</span>
+    <label class="f">Image</label>
+    <div class="row" style="align-items:center;gap:14px"><div class="thumb2" id="thumb" title="Choose an image">+</div><input type="file" id="img" accept="image/*" hidden><span class="note" id="imgnote">No image selected</span></div>
+    <div class="cols">
+      <label class="f"><span>Your first buy (SOL, max <span id="fbmax">1</span>)</span><input type="text" id="fb" value="0.05" inputmode="decimal"></label>
+      <label class="f"><span>Each bundle wallet buys (SOL) · <span id="nw">0</span> wallets</span><input type="text" id="eb" value="0.05" inputmode="decimal"></label>
     </div>
-    <label class="f">Your first buy (SOL, max <span id="fbmax">1</span>)<input type="text" id="fb" value="0.05" inputmode="decimal"></label>
     <p class="note" id="total"></p>
+    <p class="note"><b>How the buys happen.</b> The launch goes first, then every wallet buys a few seconds later. It is not one atomic transaction, so other people can trade in between. Works on devnet and mainnet.</p>
+    <label class="f" style="text-transform:none;letter-spacing:0;opacity:1"><input type="checkbox" id="ack"> I understand these wallets belong to me, are shown publicly on the coin's page as creator-side wallets, and buy only to demonstrate how bundling works.</label>
     <button class="btn go" id="launch" type="button">Launch and buy with the bundle</button>
-  </fieldset>
+  </div>
 
-  <fieldset>
-    <legend>2 · Bundle a coin you already launched here</legend>
-    <label class="f">Coin mint address<input type="text" id="mint" maxlength="44" placeholder="mint address"></label>
-    <div class="row"><button class="btn go" id="run" type="button">Fund and buy</button><button class="btn" id="bal" type="button">Check balances</button><button class="btn" id="back" type="button">Return SOL</button></div>
-  </fieldset>
-
-  <pre id="log" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+  <pre id="log"></pre>
 </main>
 <script src="/launch.js"></script>
 <script>
 (function(){
-  var $=function(id){return document.getElementById(id)},busy=false,CLUSTER='devnet',ST=null,LOGO=null;
-  var CAPS={devnet:{n:3,each:2,total:2,first:5},mainnet:{n:3,each:0.3,total:0.9,first:1}};
-  function log(t){$('log').textContent+=t+'\n'}
+  var $=function(id){return document.getElementById(id)};
+  var CLUSTER='devnet',ST=null,LOGO=null,busy=false,UNLOCKED=false,EXPORTED=false,KPS=[],ROWS=[],P=null,USER='',LAST='';
+  var CAPS={devnet:{n:3,each:2,total:2,first:5,pct:100},mainnet:{n:3,each:0.3,total:0.9,first:1,pct:5}};
+  var L=function(){if(!window.MortalLaunch)throw new Error('The launch code did not load. Reload the page.');return window.MortalLaunch};
+  function log(t){$('log').textContent+=t+'\n';$('log').scrollTop=$('log').scrollHeight}
   function short(a){return a.slice(0,4)+'…'+a.slice(-4)}
-  function key(){return 'mortal-bundle-'+CLUSTER}
-  function saved(){try{return JSON.parse(sessionStorage.getItem(key()))||[]}catch(e){return []}}
-  // Secret keys, kept for this tab only, so the SOL can be returned after a reload.
-  function remember(list){var all=saved().concat(list.map(function(k){return Array.from(k.secretKey)}));sessionStorage.setItem(key(),JSON.stringify(all))}
-  // A file with the keys, so nothing is lost if the tab closes. Whoever holds it can spend those wallets.
-  function backup(list){
-    var data=list.map(function(k){return {address:k.publicKey.toBase58(),secretKey:Array.from(k.secretKey)}});
-    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
-    a.download='mortal-bundle-wallets-'+Date.now()+'.json';document.body.appendChild(a);a.click();a.remove();
-  }
-  function b64(u8){var s='';for(var i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s)}
-  function post(path,body,token){return fetch(path,{method:'POST',headers:Object.assign({'Content-Type':'application/json'},token?{Authorization:'Bearer '+token}:{}),body:JSON.stringify(body||{})}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){return{ok:r.ok,status:r.status,json:j}})},function(){return{ok:false,status:0,json:{error:'The server did not answer.'}}})}
-  async function state(){var st=await (await fetch('/api/state')).json();CLUSTER=st.cluster;ST=st;window.MORTAL_DEVNET_PROXY=!!st.devnetProxy;return st}
-  async function connect(){var p=window.phantom&&window.phantom.solana||window.solana;if(!p)throw new Error('Open this page in a browser with Phantom.');var r=await p.connect();return {p:p,user:r.publicKey.toString()}}
-  async function guarded(fn){if(busy)return;busy=true;try{await fn()}catch(e){console.error(e);log('Stopped: '+e.message)}busy=false}
-  var link=function(sig){return window.MortalLaunch.explorerLink(CLUSTER,sig)};
-  // The launch code reports its steps through this.
-  function step(label){log('… '+label);return function(status,detail,href){log((status==='ok'?'✓ ':status==='err'?'✗ ':status==='warn'?'! ':'… ')+label+(detail?': '+detail:'')+(href?' '+href:''))}}
   function num(v){return Number(String(v).trim().replace(',','.'))}
-  function updateTotal(){var c=CAPS[CLUSTER],n=Math.floor(num($('count').value))||0,s=num($('sol').value)||0,f=num($('fb').value)||0;$('total').textContent='Total: '+f.toFixed(3)+' (your buy) + '+(n*s).toFixed(3)+' (bundle wallets) = '+(f+n*s).toFixed(3)+' SOL, plus network fees.'}
-  ['count','sol','fb'].forEach(function(id){$(id).addEventListener('input',updateTotal)});
+  function b64(u8){var s='';for(var i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s)}
+  var A58='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+  function b58(bytes){var d=[0],i,j;for(i=0;i<bytes.length;i++){var c=bytes[i];for(j=0;j<d.length;j++){c+=d[j]<<8;d[j]=c%58;c=(c/58)|0}while(c>0){d.push(c%58);c=(c/58)|0}}var s='';for(i=0;bytes[i]===0&&i<bytes.length-1;i++)s+='1';for(i=d.length-1;i>=0;i--)s+=A58[d[i]];return s}
+  function post(path,body,token){return fetch(path,{method:'POST',headers:Object.assign({'Content-Type':'application/json'},token?{Authorization:'Bearer '+token}:{}),body:JSON.stringify(body||{})}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){return{ok:r.ok,status:r.status,json:j}})},function(){return{ok:false,status:0,json:{error:'The server did not answer.'}}})}
+  function tok(){return $('token').value.trim()}
+  function mintNow(){return ($('mint').value.trim()||LAST)}
+  function conn(){return L().connection(CLUSTER)}
+  function link(sig){return L().explorerLink(CLUSTER,sig)}
+  function step(label){log('… '+label);return function(status,detail,href){log((status==='ok'?'✓ ':status==='err'?'✗ ':status==='warn'?'! ':'… ')+label+(detail?': '+detail:'')+(href?' '+href:''))}}
+  async function state(){var st=await (await fetch('/api/state')).json();CLUSTER=st.cluster;ST=st;window.MORTAL_DEVNET_PROXY=!!st.devnetProxy;return st}
 
-  state().then(function(st){
-    var c=CAPS[CLUSTER];$('net').textContent=CLUSTER==='mainnet'?'MAINNET · real SOL':'devnet';
-    $('caps').textContent=c.n+' wallets, '+c.each+' SOL each, '+c.total+' SOL in total; first buy up to '+c.first+' SOL';
-    $('fbmax').textContent=c.first;updateTotal();
-    if(!st.bundler){['launch','run','bal','back'].forEach(function(i){$(i).disabled=true});log('The bundler is off on this server.')}
-  }).catch(function(){log('Could not read the server settings.')});
+  // Settings: typed freely, limits applied when you leave the box.
+  function settings(){var c=CAPS[CLUSTER],n=Math.max(1,Math.min(c.n,Math.floor(num($('count').value))||1)),s=num($('sol').value)||0.03;s=Math.max(0.03,Math.min(c.each,c.total/n,s));return {n:n,sol:s}}
+  function tidy(){var v=settings();$('count').value=v.n;$('sol').value=+v.sol.toFixed(4);draw()}
+  $('count').addEventListener('blur',tidy);$('sol').addEventListener('blur',tidy);
+
+  // ---- screen ----
+  function draw(){
+    var c=CAPS[CLUSTER],mn=CLUSTER==='mainnet',v=settings(),eb=num($('eb').value)||0,fb=num($('fb').value)||0;
+    $('net').textContent=$('net2').textContent=$('net3').textContent=mn?'MAINNET (REAL SOL)':'DEVNET';
+    $('eachlbl').textContent='SOL each (max '+c.total+' total)';$('fbmax').textContent=c.first;$('nw').textContent=KPS.length;
+    $('total').textContent='Total buying: '+(fb+eb*KPS.length).toFixed(3)+' SOL. Fund each bundle wallet with at least '+(eb+0.01).toFixed(3)+' SOL first (above).';
+    $('lockchip').textContent=UNLOCKED?'UNLOCKED':'LOCKED';$('locknote').hidden=UNLOCKED;
+    $('home').textContent=USER?short(USER):'not connected';$('cbtn').textContent=USER?short(USER):'Connect Phantom';
+    $('mnnote').textContent=mn?'Mainnet: keys are kept in this tab only. Export them first (funding stays locked until you do), and do not close the tab while the wallets hold funds. Buys are manual, and stop once creator-side wallets hold '+c.pct+'% of the supply.':'Devnet: the keys are kept in this tab (session storage), so a reload keeps them. Export them if you want a copy.';
+    var has=KPS.length>0,off=busy||!UNLOCKED||!ST||!ST.bundler;
+    $('gen').disabled=busy;$('exp').disabled=!has;$('refresh').disabled=busy||!has;
+    $('fund').disabled=off||!has||!USER||(mn&&!EXPORTED);
+    ['buyall','sweepsell','sweeptok'].forEach(function(i){$(i).disabled=off||!has||!mintNow()||!USER});
+    $('launch').disabled=off||!USER;
+    drawTable();
+  }
+  function drawTable(){
+    var t=$('tbl'),body=t.querySelector('tbody');body.textContent='';t.hidden=!KPS.length;
+    KPS.forEach(function(k,i){
+      var r=ROWS[i],tokens=r?r.tokens:0,tr=document.createElement('tr');
+      function td(txt){var d=document.createElement('td');d.textContent=txt;tr.appendChild(d);return d}
+      td(short(k.publicKey.toBase58()));td(r?r.sol.toFixed(4):'—');td(r?tokens.toLocaleString():'—');
+      var a=document.createElement('td');a.className='acts';tr.appendChild(a);
+      function b(label,dis,fn){var x=document.createElement('button');x.className='btn';x.textContent=label;x.disabled=busy||!UNLOCKED||!r||dis;x.onclick=fn;a.appendChild(x)}
+      b('Sell 50%',tokens===0,function(){sellOne(i,50)});b('Sell all',tokens===0,function(){sellOne(i,100)});
+      b('Send tokens home',tokens===0,function(){sendTok(i)});b('Return SOL',false,function(){retSol(i)});
+      body.appendChild(tr);
+    });
+  }
+  function persist(){if(CLUSTER==='mainnet')return;try{sessionStorage.setItem('mortal-bundle-'+CLUSTER,JSON.stringify(KPS.map(function(k){return Array.from(k.secretKey)})))}catch(e){}}
+  function restore(){if(CLUSTER==='mainnet')return;try{var s=JSON.parse(sessionStorage.getItem('mortal-bundle-'+CLUSTER));if(s&&s.length)KPS=s.map(function(a){return L().keypair(a)})}catch(e){}}
+  window.addEventListener('beforeunload',function(e){if(CLUSTER==='mainnet'&&KPS.length){e.preventDefault();e.returnValue=''}});
+
+  // ---- running things ----
+  async function connect(){var p=window.phantom&&window.phantom.solana||window.solana;if(!p)throw new Error('Open this page in a browser with Phantom.');var r=await p.connect();P=p;USER=r.publicKey.toString();draw();return {p:p,user:USER}}
+  async function need(){return P&&USER?{p:P,user:USER}:connect()}
+  async function refresh(){if(!KPS.length)return;try{ROWS=await L().bundler.balances(await conn(),KPS,mintNow())}catch(e){log('✗ Could not read balances: '+e.message)}draw()}
+  // Runs one action, logs it, refreshes the balances afterwards.
+  async function act(label,fn){
+    if(busy)return;if(!UNLOCKED){log('✗ Enter the admin token first.');return}
+    busy=true;draw();log(label+'…');
+    try{await fn();log('✓ '+label)}catch(e){console.error(e);log('✗ '+label+': '+e.message)}
+    busy=false;await refresh();
+  }
+  // The coin must be one launched here by the connected wallet; its details come from the server.
+  async function coinOf(mint){
+    var c=await (await fetch('/api/coin/'+encodeURIComponent(mint))).json();
+    if(!c.dev||c.venue!=='launchlab')throw new Error('Enter a LaunchLab coin that was launched here.');
+    var w=await need();if(w.user!==c.dev)throw new Error('Connect the wallet that launched this coin ('+short(c.dev)+').');
+    return c;
+  }
+  // Registered before the wallets buy, so none of their buys can count as outside trades.
+  async function register(mint){
+    var r=await post('/api/bundle-wallets',{mint:mint,wallets:KPS.map(function(k){return k.publicKey.toBase58()})},tok());
+    if(!r.ok)throw new Error(r.json.error||'Could not register the wallets.');
+    log('  ✓ '+KPS.length+' wallet(s) are registered on the coin page');
+  }
+
+  $('cbtn').onclick=function(){connect().catch(function(e){log('✗ '+e.message)})};
+  $('unlock').onclick=async function(){
+    var r=await post('/api/bundler/check',{},tok());
+    UNLOCKED=r.ok;log(r.ok?'✓ Unlocked.':'✗ '+(r.json.error||'Wrong token.'));draw();
+  };
+  $('gen').onclick=function(){
+    var v=settings();KPS=L().bundler.newWallets(v.n);ROWS=[];EXPORTED=false;persist();log('Generated '+KPS.length+' wallet(s).');draw();
+  };
+  $('exp').onclick=function(){
+    var out={note:'Throwaway '+CLUSTER+' wallets. Anyone holding these keys controls their funds. Do not commit or share this file.',exportedAt:new Date().toISOString(),mainWallet:USER,
+      wallets:KPS.map(function(k,i){return {id:'w'+i,address:k.publicKey.toBase58(),secretKeyBase58:b58(k.secretKey),secretKeyArray:Array.from(k.secretKey)}})};
+    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:'application/json'}));
+    a.download='mortal-bundle-wallets-'+CLUSTER+'.json';document.body.appendChild(a);a.click();a.remove();EXPORTED=true;log('Exported the keys. Keep that file safe.');draw();
+  };
+  $('refresh').onclick=function(){refresh()};
+  $('fund').onclick=function(){act('Fund wallets from your wallet (approve in Phantom)',async function(){
+    var v=settings(),w=await need();
+    if(CLUSTER==='mainnet'&&!window.confirm('Send '+(v.sol*KPS.length).toFixed(3)+' REAL SOL from your wallet to '+KPS.length+' bundle wallet(s)? These wallets are listed publicly on the coin page.'))throw new Error('Cancelled.');
+    log('  '+link(await L().bundler.fundWallets(await conn(),w.p,w.user,KPS,v.sol)));
+  })};
+  async function buyAll(mint,spend,known){
+    var c=known||await coinOf(mint),cn=await conn(),B=L().bundler;
+    await register(mint);
+    if(CLUSTER==='mainnet'){
+      var pct=await B.creatorSidePct(cn,KPS,mint,USER);
+      if(pct>=CAPS.mainnet.pct)throw new Error('Creator-side wallets already hold '+pct.toFixed(2)+'% of the supply (limit '+CAPS.mainnet.pct+'%).');
+      if(!window.confirm('Buy with '+KPS.length+' wallet(s), about '+(spend*KPS.length).toFixed(3)+' REAL SOL in total?'))throw new Error('Cancelled.');
+    }
+    // All wallets buy at the same moment, so their buys land within a slot or two of each other.
+    var res=await Promise.allSettled(KPS.map(function(k){return B.buy(cn,k,{mint:mint,sol:spend,creator:c.dev,programId:ST.program,platformId:ST.platformId})}));
+    res.forEach(function(r,i){log(r.status==='fulfilled'?'  ✓ wallet '+(i+1)+' bought '+link(r.value):'  ✗ wallet '+(i+1)+': '+r.reason.message)});
+  }
+  $('buyall').onclick=function(){act('Buy from the curve with each wallet',function(){var v=settings();return buyAll(mintNow(),Math.max(0.01,Math.round((v.sol-0.02)*1e6)/1e6))})};
+  async function sellOne(i,pct){await act('Sell '+pct+'% from wallet '+(i+1),async function(){
+    var mint=mintNow(),raw=BigInt(ROWS[i]?ROWS[i].raw:'0');if(raw===0n)throw new Error('This wallet holds no tokens.');
+    var c=await coinOf(mint);await register(mint);
+    log('  '+link(await L().bundler.sell(await conn(),KPS[i],{mint:mint,rawAmount:(raw*BigInt(pct))/100n,creator:c.dev,programId:ST.program,platformId:ST.platformId})));
+  })}
+  async function sendTok(i){await act('Send tokens from wallet '+(i+1)+' to your wallet',async function(){var w=await need(),s=await L().bundler.sendTokens(await conn(),KPS[i],mintNow(),w.user);log('  '+(s?link(s):'nothing to send'))})}
+  async function retSol(i){await act('Return SOL from wallet '+(i+1)+' to your wallet',async function(){var w=await need(),s=await L().bundler.returnSol(await conn(),KPS[i],w.user,mintNow());log('  '+(s?link(s):'nothing to return'))})}
+  // Sell (or send) everything, then return all the SOL, wallet by wallet.
+  function sweep(mode){act(mode==='sell'?'Sell all and return all SOL':'Send all tokens and SOL to your wallet',async function(){
+    var mint=mintNow(),w=await need(),cn=await conn(),B=L().bundler,fresh=await B.balances(cn,KPS,mint),c=mode==='sell'?await coinOf(mint):null;
+    if(c)await register(mint);
+    for(var i=0;i<KPS.length;i++){
+      try{
+        var raw=BigInt(fresh[i].raw);
+        if(raw>0n){if(mode==='sell')await B.sell(cn,KPS[i],{mint:mint,rawAmount:raw,creator:c.dev,programId:ST.program,platformId:ST.platformId});else await B.sendTokens(cn,KPS[i],mint,w.user)}
+        await B.returnSol(cn,KPS[i],w.user,mint);log('  ✓ wallet '+(i+1)+' done');
+      }catch(e){log('  ✗ wallet '+(i+1)+': '+e.message)}
+    }
+  })}
+  $('sweepsell').onclick=function(){sweep('sell')};$('sweeptok').onclick=function(){sweep('tokens')};
 
   // ---- image: squared to a PNG in the browser, like the launcher ----
   $('thumb').onclick=function(){$('img').click()};
   $('img').onchange=function(){
-    var f=this.files&&this.files[0];LOGO=null;$('thumb').style.backgroundImage='';$('thumb').textContent='+';
+    var f=this.files&&this.files[0];LOGO=null;$('thumb').style.backgroundImage='';$('thumb').textContent='+';$('imgnote').textContent='No image selected';
     if(!f)return;if(f.size>8*1024*1024){$('imgnote').textContent='That image is too large (8 MB at most).';return}
     var u=URL.createObjectURL(f),im=new Image();
     im.onload=function(){URL.revokeObjectURL(u);if(im.width<64||im.height<64){$('imgnote').textContent='That image is too small (64 px at least).';return}
       var d=null;[512,384,256].some(function(px){var c=document.createElement('canvas');c.width=c.height=px;var x=c.getContext('2d'),s=Math.min(im.width,im.height);x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,px,px);d=c.toDataURL('image/png');return d.length<1.4*1024*1024});
-      LOGO=d;$('thumb').style.backgroundImage='url('+d+')';$('thumb').textContent='';$('imgnote').textContent='Image ready.'};
+      LOGO=d;$('thumb').style.backgroundImage='url('+d+')';$('thumb').textContent='';$('imgnote').textContent='Image ready'};
     im.onerror=function(){$('imgnote').textContent='That file could not be read as an image.'};im.src=u;
   };
+  ['fb','eb'].forEach(function(id){$(id).addEventListener('input',draw)});
 
-  // ---- checks and wallet preparation shared by both flows ----
-  function checkBundle(){
-    var c=CAPS[CLUSTER],n=Math.floor(num($('count').value)),sol=num($('sol').value);
+  // ---- launch, then buy with the bundle wallets ----
+  $('launch').onclick=function(){act('Launch from the bundler',async function(){
+    var c=CAPS[CLUSTER],B=L().bundler,name=$('nm').value.trim(),sym=$('tk').value.trim().toUpperCase().replace(/^\$/,''),first=num($('fb').value),eb=num($('eb').value);
     if(!ST.bundler)throw new Error('The bundler is off on this server.');
-    if(!$('token').value.trim())throw new Error('Enter the admin token.');
+    if(!KPS.length)throw new Error('Generate and fund the bundle wallets first.');
     if(!$('ack').checked)throw new Error('Tick the box to confirm these are your own wallets and are shown publicly.');
-    if(!(n>=1&&n<=c.n))throw new Error('Use 1 to '+c.n+' wallets.');
-    if(!(sol>=0.03&&sol<=c.each))throw new Error('Each wallet needs between 0.03 and '+c.each+' SOL.');
-    if(sol*n>c.total+1e-9)throw new Error('That is '+(sol*n).toFixed(3)+' SOL in total; the limit is '+c.total+'.');
-    return {n:n,sol:sol};
-  }
-  // Mainnet: typed ticker, then a key backup file is downloaded before anything is funded.
-  function prepareWallets(L,b,symbol,spendText){
-    if(CLUSTER==='mainnet'){
-      var typed=window.prompt('This spends REAL SOL on mainnet: '+spendText+'. Type the ticker ('+symbol+') to continue.');
-      if((typed||'').trim().toUpperCase()!==symbol.toUpperCase())throw new Error('The ticker did not match, so nothing was done.');
-    }
-    var wallets=L.bundler.newWallets(b.n);
-    if(CLUSTER==='mainnet'){
-      backup(wallets);
-      if(!window.confirm('A file with these wallets\' keys was just downloaded. Keep it safe: anyone with it can spend them. Continue?'))throw new Error('Cancelled. Nothing was sent.');
-    }
-    return wallets;
-  }
-  // Register first (so none of their buys can count as outside trades), then fund and buy.
-  async function bundleBuys(L,conn,w,wallets,coin,b){
-    var reg=await post('/api/bundle-wallets',{mint:coin.mint,wallets:wallets.map(function(k){return k.publicKey.toBase58()})},$('token').value.trim());
-    if(!reg.ok)throw new Error(reg.json.error||'Could not register the wallets.');
-    remember(wallets);
-    log('✓ Registered '+wallets.length+' wallet(s) on the coin page. Funding them…');
-    log('✓ Funded: '+link(await L.bundler.fundWallets(conn,w.p,w.user,wallets,b.sol)));
-    var spend=Math.round((b.sol-0.01)*1e6)/1e6;
-    for(var i=0;i<wallets.length;i++){
-      try{log('✓ Wallet '+(i+1)+' bought '+spend+' SOL: '+link(await L.bundler.buy(conn,wallets[i],{mint:coin.mint,sol:spend,creator:coin.dev,programId:ST.program,platformId:ST.platformId})))}
-      catch(e){log('✗ Wallet '+(i+1)+' failed: '+e.message)}
-    }
-    log('Done. The coin page lists these wallets as yours: '+location.origin+'/coin/'+coin.mint);
-  }
-
-  // ---- 1 · launch, then buy with the bundle ----
-  $('launch').onclick=function(){guarded(async function(){
-    var L=window.MortalLaunch;if(!L)throw new Error('The launch code did not load. Reload the page.');
-    var st=await state(),c=CAPS[CLUSTER],b=checkBundle();
-    var name=$('nm').value.trim(),sym=$('tk').value.trim().toUpperCase().replace(/^\$/,''),first=num($('fb').value);
     if(!name)throw new Error('Add a name.');
-    if(!/^[A-Za-z0-9._-]{1,10}$/.test(sym))throw new Error('The ticker needs 1 to 10 letters or digits.');
+    if(!/^[A-Za-z0-9._-]{1,10}$/.test(sym))throw new Error('The symbol needs 1 to 10 letters or digits.');
     if(!(first>=0&&first<=c.first))throw new Error('Your first buy must be from 0 to '+c.first+' SOL.');
+    if(!(eb>=0.01&&eb<=c.each)||eb*KPS.length>c.total+1e-9)throw new Error('Each bundle wallet may buy 0.01 to '+c.each+' SOL, '+c.total+' SOL in total.');
     if(!LOGO)throw new Error('Choose an image.');
-    var w=await connect();
-    var wallets=prepareWallets(L,b,sym,first+' SOL from you and '+b.n+' x '+b.sol+' SOL for the bundle wallets');
-    var conn=await L.connection(CLUSTER),token=null,sent=false;
+    var w=await need(),cn=await conn(),have=await B.balances(cn,KPS,'');
+    have.forEach(function(r,i){if(r.sol<eb+0.01)throw new Error('Wallet '+(i+1)+' holds '+r.sol.toFixed(3)+' SOL; it needs at least '+(eb+0.01).toFixed(3)+'. Fund the wallets first.')});
+    if(CLUSTER==='mainnet'){
+      if(!EXPORTED)throw new Error('Export the wallet keys first.');
+      var typed=window.prompt('This spends REAL SOL on mainnet: '+first+' SOL from you and '+(eb*KPS.length).toFixed(3)+' SOL from the bundle wallets. Type the symbol ('+sym+') to continue.');
+      if((typed||'').trim().toUpperCase()!==sym)throw new Error('The symbol did not match, so nothing was done.');
+    }
+    var token=null,sent=false;
     try{
-      var s1=step('Sign in');
-      var ch=await post('/api/challenge',{wallet:w.user});if(!ch.ok)throw new Error(ch.json.error||'Sign-in failed ('+ch.status+')');
+      var s1=step('Sign in'),ch=await post('/api/challenge',{wallet:w.user});if(!ch.ok)throw new Error(ch.json.error||'Sign-in failed ('+ch.status+')');
       var signed=await w.p.signMessage(new TextEncoder().encode(ch.json.message),'utf8');
       var rs=await post('/api/reserve',{wallet:w.user,nonce:ch.json.nonce,signature:b64(signed.signature||signed)});if(!rs.ok)throw new Error(rs.json.error||'Sign-in failed ('+rs.status+')');
       token=rs.json.token;s1('ok',short(w.user));
-      var s2=step('Details for $'+sym);
-      var md=await post('/api/metadata',{logo:LOGO,name:name,symbol:sym,description:$('ds').value.trim(),twitter:$('tw').value.trim(),website:$('ws').value.trim()},token);
-      if(!md.ok)throw new Error(md.json.error||'Could not save the details ('+md.status+')');
-      s2('ok','image and metadata saved');
-      var res=(await L.launchBatch({venue:'launchlab',platform:st.pump,cluster:CLUSTER,wallet:w.p,user:w.user,programId:st.program,platformId:st.platformId,coins:[{id:md.json.id,name:name,symbol:sym,uri:md.json.uri,buySol:first}]},step))[0];
+      var s2=step('Details for $'+sym),md=await post('/api/metadata',{logo:LOGO,name:name,symbol:sym,description:$('ds').value.trim(),twitter:$('tw').value.trim(),website:$('ws').value.trim()},token);
+      if(!md.ok)throw new Error(md.json.error||'Could not save the details ('+md.status+')');s2('ok','image and metadata saved');
+      var res=(await L().launchBatch({venue:'launchlab',platform:ST.pump,cluster:CLUSTER,wallet:w.p,user:w.user,programId:ST.program,platformId:ST.platformId,coins:[{id:md.json.id,name:name,symbol:sym,uri:md.json.uri,buySol:first}]},step))[0];
       sent=!!(res.ok||res.unknown);
       if(!res.ok)throw new Error(res.unknown?'$'+sym+' is not confirmed yet. Check Explorer before launching again.':res.error);
-      if(res.buyError)log('! Your first buy did not go through: '+res.buyError);
-      else if(!res.atomic)log('! The launch and your first buy were separate transactions.');
+      LAST=res.mint;$('mint').value=res.mint;
+      if(res.buyError)log('! Your first buy did not go through: '+res.buyError);else if(!res.atomic)log('! The launch and your first buy were separate transactions.');
       var s3=step('List $'+sym),ls=await post('/api/launched',{id:res.id,mint:res.mint,signature:res.signature,splitSignature:''},token);
-      if(!ls.ok){s3('err',ls.json.error||'Could not list it');throw new Error('The coin exists ('+res.mint+') but is not listed, so the bundle wallets were not funded.')}
-      s3('ok','listed: '+location.origin+'/coin/'+res.mint);
-      await bundleBuys(L,conn,w,wallets,{mint:res.mint,dev:w.user,symbol:sym},b);
+      if(!ls.ok){s3('err',ls.json.error||'Could not list it');throw new Error('The coin exists ('+res.mint+') but is not listed, so the bundle wallets did not buy.')}
+      s3('ok',location.origin+'/coin/'+res.mint);
+      await buyAll(res.mint,eb,{dev:w.user});
     }finally{if(token&&!sent)post('/api/release',{},token)}
   })};
 
-  // ---- 2 · bundle a coin already launched here ----
-  $('run').onclick=function(){guarded(async function(){
-    var L=window.MortalLaunch,mint=$('mint').value.trim(),st=await state(),b=checkBundle();
-    var coin=await (await fetch('/api/coin/'+encodeURIComponent(mint))).json();
-    if(!coin.dev||coin.venue!=='launchlab')throw new Error('Enter a LaunchLab coin that was launched here.');
-    var w=await connect();
-    if(w.user!==coin.dev)throw new Error('Connect the wallet that launched this coin ('+short(coin.dev)+').');
-    var wallets=prepareWallets(L,b,coin.symbol,b.n+' wallet(s) x '+b.sol+' SOL');
-    await bundleBuys(L,await L.connection(CLUSTER),w,wallets,{mint:mint,dev:coin.dev,symbol:coin.symbol},b);
-  })};
-  $('bal').onclick=function(){guarded(async function(){
-    var L=window.MortalLaunch,keys=saved();await state();
-    if(!keys.length)return log('No bundle wallets in this tab.');
-    var m=$('mint').value.trim(),rows=await L.bundler.balances(await L.connection(CLUSTER),keys.map(function(k){return L.keypair(k)}),m);
-    rows.forEach(function(r,i){log('Wallet '+(i+1)+' '+r.address+': '+r.sol.toFixed(4)+' SOL'+(m?', '+r.tokens+' tokens':''))});
-  })};
-  $('back').onclick=function(){guarded(async function(){
-    var L=window.MortalLaunch,w=await connect(),keys=saved();await state();
-    if(!keys.length)return log('No bundle wallets in this tab.');
-    var conn=await L.connection(CLUSTER);
-    for(var i=0;i<keys.length;i++){var sig=await L.bundler.returnSol(conn,L.keypair(keys[i]),w.user);log('Wallet '+(i+1)+(sig?' returned its SOL: '+link(sig):' had nothing to return'))}
-  })};
+  state().then(function(st){
+    restore();
+    if(!st.bundler){log('The bundler is off on this server.')}
+    draw();if(KPS.length)refresh();
+  }).catch(function(){log('Could not read the server settings.')});
+  ['count','sol'].forEach(function(id){$(id).addEventListener('input',draw)});
+  draw();
 })();
 </script>
 </body>

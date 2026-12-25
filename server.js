@@ -636,6 +636,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && p === '/api/admin/state') return await adminState(req, res);
     if (req.method === 'POST' && p === '/api/admin/attach') return await adminAttach(req, res);
     if (req.method === 'POST' && p === '/api/bundle-wallets') return await bundleWallets(req, res);
+    if (req.method === 'POST' && p === '/api/bundler/check') { if (!bundlerOn(cfg())) return send(res, 403, { error: 'The bundler is off on this server.' }); if (!guardAdmin(req, res)) return; return send(res, 200, { ok: true }); }
     { const m = /^\/api\/rpc\/(mainnet|devnet)$/.exec(p); if (m && req.method === 'POST') return await rpcProxy(req, res, m[1]); }
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');
     if (p === '/api/state') return stateApi(res, uu.searchParams.get('wallet'));

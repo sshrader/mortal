@@ -38,9 +38,10 @@ Leave `CLUSTER` unset to stay on devnet.
 
 ## Bundle wallets
 
-`/bundler` shows how a bundle works on a LaunchLab coin. Its first section launches a coin from your wallet (name, ticker, image, first buy) and then has up to 3
-extra wallets buy it right away; the second section does the same for a coin you already launched here. The page generates the wallets, registers them on the
-coin, funds them from your wallet in one approval, and has each one buy. It is a launch followed by buys, not one atomic transaction.
+`/bundler` is laid out like the solbund bundler. Unlock it with `ADMIN_TOKEN`, then work through the steps: **Generate wallets**, **Export keys** (required before funding
+on mainnet), **Fund from my wallet**, then either **Launch from the bundler** (your wallet launches the coin with a first buy, then every bundle wallet buys) or
+**Buy with each wallet** on a coin you already launched here. **Sell all and send SOL home**, **Send all tokens and SOL home**, and per-wallet sell, send and return
+buttons wind it up. Wallets are registered on the coin right before they buy. It is a launch followed by buys, not one atomic transaction.
 
 - **Disclosed.** Every bundle wallet is registered on the coin before it is funded, so it is listed on the coin's page as a creator-side wallet and
   its trades never feed the creature. The page will not run without the disclosure box ticked, and a coin can have at most 3 of them.

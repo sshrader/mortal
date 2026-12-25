@@ -14,6 +14,6 @@ catch (e) { // the bundle is minified, so print only the error and where it happ
   process.exit(1);
 }
 for (const name of ['launchBatch', 'creatorFees', 'claimCreatorFees', 'pumpCoinFees', 'payOutPumpFees', 'pumpCreatorFees', 'claimPumpCreatorFees', 'addPumpSplit', 'createPlatform', 'connection', 'explorerLink']) assert.strictEqual(typeof ctx.__api[name], 'function', name + ' is missing');
-for (const name of ['newWallets', 'fundWallets', 'buy', 'returnSol', 'balances']) assert.strictEqual(typeof ctx.__api.bundler[name], 'function', 'bundler.' + name + ' is missing');
+for (const name of ['newWallets', 'fundWallets', 'buy', 'returnSol', 'balances', 'sell', 'sendTokens', 'creatorSidePct']) assert.strictEqual(typeof ctx.__api.bundler[name], 'function', 'bundler.' + name + ' is missing');
 console.log('Bundle loads');
 process.exit(0);
