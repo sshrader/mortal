@@ -38,12 +38,13 @@ Leave `CLUSTER` unset to stay on devnet.
 
 ## Bundle wallets
 
-`/bundler` is for showing how a bundle works on a LaunchLab coin you launched here. You launch the coin first; then the page generates up to 3
-extra wallets, registers them on the coin, funds them from your wallet in one approval, and has each one buy.
+`/bundler` shows how a bundle works on a LaunchLab coin. Its first section launches a coin from your wallet (name, ticker, image, first buy) and then has up to 3
+extra wallets buy it right away; the second section does the same for a coin you already launched here. The page generates the wallets, registers them on the
+coin, funds them from your wallet in one approval, and has each one buy. It is a launch followed by buys, not one atomic transaction.
 
 - **Disclosed.** Every bundle wallet is registered on the coin before it is funded, so it is listed on the coin's page as a creator-side wallet and
   its trades never feed the creature. The page will not run without the disclosure box ticked, and a coin can have at most 3 of them.
-- **Limits:** devnet 3 wallets and 2 SOL in total; mainnet 3 wallets, 0.3 SOL each and 0.9 SOL in total. The SOL limits are enforced in the page and in `src/bundler.js`
+- **Limits:** devnet 3 wallets and 2 SOL in total (your first buy up to 5 SOL); mainnet 3 wallets, 0.3 SOL each and 0.9 SOL in total (your first buy up to 1 SOL). The SOL limits are enforced in the page and in `src/bundler.js`
   (which reads the network from the RPC's genesis hash); the server caps a coin at 3 registered wallets.
 - **Mainnet is off unless you turn it on.** Set `BUNDLER_MAINNET=true` (with `CLUSTER=mainnet`). Every action needs `ADMIN_TOKEN`; on mainnet it also needs
   the wallet that launched the coin, a typed ticker, and a downloaded backup file of the wallet keys before anything is funded. Start with a tiny amount.
